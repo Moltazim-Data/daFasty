@@ -1,0 +1,48 @@
+name: dataFast monthly reports
+
+on:
+  schedule:
+    - cron: "0 6 5 * *"   # 5th of every month, 06:00 UTC (07:00 Vienna winter / 08:00 summer)
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "Report month YYYY-MM (empty = last full month)"
+        required: false
+      dry_run:
+        description: "Only build PDFs, send no emails"
+        type: boolean
+        default: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Write clients.toml from secret
+        run: printf '%s' "$CLIENTS_TOML" > clients.toml
+        env:
+          CLIENTS_TOML: ${{ secrets.CLIENTS_TOML }}
+      - name: Build and send reports
+        run: |
+          ARGS="--config clients.toml"
+          if [ -n "${{ inputs.month }}" ]; then ARGS="$ARGS --month ${{ inputs.month }}"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          python -m datafast.run_monthly $ARGS
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          SHOPIFY_TOKEN: ${{ secrets.SHOPIFY_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: out/
+          retention-days: 30

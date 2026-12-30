@@ -1,0 +1,30 @@
+# dataFast clients. Copy to clients.toml (it is git-ignored).
+# Secrets are NOT written here: each source names the env var / GitHub secret that holds them.
+
+[[client]]
+name = "Demo Shop"
+email = "owner@example.com"          # where the report goes on the 5th
+language = "de"                      # de | en
+market = "AT"                        # AT DE CH UK US FR
+business_type = "ecommerce"          # ecommerce retail restaurant salon hotel services
+currency = "EUR"
+ai = true                            # AI recommendations (needs ANTHROPIC_API_KEY)
+news = true                          # use current headlines for context
+source = { type = "file", path = "sample_data/demo_shop_orders.csv" }
+
+# Shopify store (custom app with read_orders scope; token in a secret)
+# [[client]]
+# name = "Salon Beispiel"
+# email = "chef@salon-beispiel.at"
+# language = "de"
+# market = "AT"
+# business_type = "salon"
+# currency = "EUR"
+# source = { type = "shopify", store = "salon-beispiel", token_env = "SHOPIFY_TOKEN_SALON" }
+
+# Google Sheet / any CSV link (File > Share > Publish to web > CSV). Link kept in a secret.
+# [[client]]
+# name = "Restaurant Beispiel"
+# email = "info@restaurant-beispiel.at"
+# business_type = "restaurant"
+# source = { type = "url", url_env = "SHEET_URL_RESTAURANT" }

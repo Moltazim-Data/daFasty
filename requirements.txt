@@ -1,0 +1,9 @@
+streamlit>=1.40
+pandas>=2.0
+numpy>=1.26
+altair>=5.0
+matplotlib>=3.7
+reportlab>=4.0
+openpyxl>=3.1
+anthropic>=0.40  # optional: AI recommendations
+pytest>=8.0

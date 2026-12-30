@@ -40,6 +40,11 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           SHOPIFY_TOKEN: ${{ secrets.SHOPIFY_TOKEN }}
+          WOO_KEY: ${{ secrets.WOO_KEY }}
+          WOO_SECRET: ${{ secrets.WOO_SECRET }}
+          STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
+          DB_URL: ${{ secrets.DB_URL }}
+          DATAFAST_SALT: ${{ secrets.DATAFAST_SALT }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

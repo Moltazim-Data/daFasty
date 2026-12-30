@@ -6,6 +6,7 @@ Missing optional columns are filled ("–" or a generated id).
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import re
@@ -62,8 +63,23 @@ def _to_number(s: pd.Series) -> pd.Series:
     return pd.to_numeric(txt, errors="coerce")
 
 
-def normalise(df: pd.DataFrame, mapping: dict | None = None) -> pd.DataFrame:
-    """Turn any sales table into the standard table. `mapping` overrides detection."""
+def anonymise(values: pd.Series) -> pd.Series:
+    """Replace customer names/emails with a short one-way code (same person -> same code).
+    The salt comes from DATAFAST_SALT, so codes stay stable from month to month."""
+    salt = os.environ.get("DATAFAST_SALT", "datafast-v1")
+
+    def h(v):
+        v = str(v).strip().lower()
+        if v in ("", "–", "nan", "none"):
+            return "–"
+        return "K-" + hashlib.sha256((salt + v).encode()).hexdigest()[:10]
+    return values.map(h)
+
+
+def normalise(df: pd.DataFrame, mapping: dict | None = None, anonymise_customers: bool = True) -> pd.DataFrame:
+    """Turn any sales table into the standard table. `mapping` overrides detection.
+    Only the 8 standard columns are kept; every other column (addresses, phone…) is dropped.
+    Customer names/emails are replaced by codes unless anonymise_customers=False."""
     if df is None or df.empty:
         raise ValueError("The file has no rows.")
     m = detect_columns(df)
@@ -93,6 +109,8 @@ def normalise(df: pd.DataFrame, mapping: dict | None = None) -> pd.DataFrame:
                        else pd.Series(range(1, len(df) + 1), index=df.index).astype(str))
     for col in ["product", "category", "channel", "customer"]:
         out[col] = df[m[col]].astype(str).str.strip() if col in m else "–"
+    if anonymise_customers:
+        out["customer"] = anonymise(out["customer"])
     out = out.dropna(subset=["date", "revenue"])
     out = out[out["revenue"] != 0]
     if out.empty:
@@ -182,6 +200,100 @@ def load_shopify(store: str, token: str, months: int = 25, api_version: str = "2
     return normalise(pd.DataFrame(rows))
 
 
+# ---------------- SQL database (PostgreSQL, MySQL/MariaDB, SQL Server via ODBC, SQLite)
+
+DEFAULT_SQL = """SELECT order_date AS date, order_id, total AS revenue, quantity, product_name AS product,
+       category, channel, customer_id AS customer
+FROM orders
+WHERE order_date >= CURRENT_DATE - INTERVAL '25 months'"""
+
+
+def load_sql(url: str, query: str) -> pd.DataFrame:
+    """Run a read query. Use a READ-ONLY database user. url e.g.
+    postgresql+psycopg://user:pw@host:5432/db  ·  mysql+pymysql://user:pw@host/db  ·  sqlite:///file.db"""
+    q = query.strip().rstrip(";")
+    if not re.match(r"(?is)^\s*(select|with)\b", q) or re.search(
+            r"(?i)\b(insert|update|delete|drop|alter|truncate|create|grant|merge)\b", q):
+        raise ValueError("Only SELECT queries are allowed.")
+    from sqlalchemy import create_engine, text
+    eng = create_engine(url.strip().strip('"').strip("'"), pool_pre_ping=True)
+    try:
+        with eng.connect() as con:
+            df = pd.read_sql(text(q), con)
+    finally:
+        eng.dispose()
+    return normalise(df)
+
+
+# ---------------- WooCommerce (REST API v3, read-only key)
+
+def _get_json(url: str, headers: dict | None = None, auth: tuple | None = None):
+    import base64
+    import json
+    import urllib.request
+    h = dict(headers or {})
+    if auth:
+        h["Authorization"] = "Basic " + base64.b64encode(f"{auth[0]}:{auth[1]}".encode()).decode()
+    req = urllib.request.Request(url, headers=h)
+    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - user's own shop/API
+        return json.loads(r.read())
+
+
+def load_woocommerce(site: str, key: str, secret: str, months: int = 25, fetch=None) -> pd.DataFrame:
+    fetch = fetch or _get_json
+    site = site.rstrip("/")
+    if not site.startswith("http"):
+        site = "https://" + site
+    after = (date.today().replace(day=1) - timedelta(days=31 * months)).isoformat() + "T00:00:00"
+    rows = []
+    for page in range(1, 1000):
+        orders = fetch(f"{site}/wp-json/wc/v3/orders?per_page=100&page={page}&after={after}"
+                       f"&status=completed,processing", auth=(key, secret))
+        if not orders:
+            break
+        for o in orders:
+            cust = (o.get("billing") or {}).get("email") or o.get("customer_id") or o.get("number")
+            for li in o.get("line_items", []):
+                rows.append({"date": o["date_created"], "order_id": str(o.get("number", o.get("id"))),
+                             "revenue": float(li.get("total") or 0), "quantity": li.get("quantity", 1),
+                             "product": li.get("name", "–"), "category": "–",
+                             "channel": o.get("created_via") or "WooCommerce", "customer": cust})
+        if len(orders) < 100:
+            break
+    if not rows:
+        raise ValueError("WooCommerce returned no orders for this period.")
+    return normalise(pd.DataFrame(rows))
+
+
+# ---------------- Stripe (restricted read-only key, rk_...)
+
+def load_stripe(key: str, months: int = 25, fetch=None) -> pd.DataFrame:
+    fetch = fetch or _get_json
+    since = int(pd.Timestamp(date.today().replace(day=1) - timedelta(days=31 * months)).timestamp())
+    rows, after = [], None
+    for _ in range(1000):
+        url = f"https://api.stripe.com/v1/charges?limit=100&created[gte]={since}"
+        if after:
+            url += f"&starting_after={after}"
+        page = fetch(url, headers={"Authorization": f"Bearer {key}"})
+        for c in page.get("data", []):
+            if c.get("status") != "succeeded" or not c.get("paid"):
+                continue
+            amount = (c.get("amount", 0) - c.get("amount_refunded", 0)) / 100
+            if amount <= 0:
+                continue
+            rows.append({"date": pd.Timestamp(c["created"], unit="s"), "order_id": c["id"], "revenue": amount,
+                         "quantity": 1, "product": c.get("description") or "–", "category": "–",
+                         "channel": "Stripe", "customer": c.get("customer") or
+                         (c.get("billing_details") or {}).get("email") or c["id"]})
+        if not page.get("has_more") or not page.get("data"):
+            break
+        after = page["data"][-1]["id"]
+    if not rows:
+        raise ValueError("Stripe returned no successful payments for this period.")
+    return normalise(pd.DataFrame(rows))
+
+
 def load_source(source: dict) -> pd.DataFrame:
     """Load from a config dict: {type: file|url|shopify, ...}. Secrets come from env vars."""
     kind = source.get("type", "file")
@@ -194,6 +306,14 @@ def load_source(source: dict) -> pd.DataFrame:
         if not token:
             raise ValueError(f"Missing env var {source.get('token_env', 'SHOPIFY_TOKEN')} for Shopify.")
         return load_shopify(source["store"], token)
+    env = os.environ.get
+    if kind == "sql":
+        return load_sql(env(source.get("url_env", "DB_URL"), ""), source.get("query", DEFAULT_SQL))
+    if kind == "woocommerce":
+        return load_woocommerce(source["site"], env(source.get("key_env", "WOO_KEY"), ""),
+                                env(source.get("secret_env", "WOO_SECRET"), ""))
+    if kind == "stripe":
+        return load_stripe(env(source.get("key_env", "STRIPE_KEY"), ""))
     raise ValueError(f"Unknown source type: {kind}")
 
 

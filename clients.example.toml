@@ -28,3 +28,12 @@ source = { type = "file", path = "sample_data/demo_shop_orders.csv" }
 # email = "info@restaurant-beispiel.at"
 # business_type = "restaurant"
 # source = { type = "url", url_env = "SHEET_URL_RESTAURANT" }
+
+# WooCommerce (REST API key with Read permission; key + secret in secrets)
+# source = { type = "woocommerce", site = "https://shop.example.at", key_env = "WOO_KEY", secret_env = "WOO_SECRET" }
+
+# Stripe (restricted key rk_..., Charges: Read)
+# source = { type = "stripe", key_env = "STRIPE_KEY" }
+
+# Database (read-only user; connection URL in a secret, e.g. postgresql+psycopg://user:pw@host:5432/db)
+# source = { type = "sql", url_env = "DB_URL", query = "SELECT order_date AS date, total AS revenue, product_name AS product FROM orders" }

@@ -8,7 +8,7 @@ writes clear recommendations (season, market and current news included) and emai
 
 | Step | What happens |
 |---|---|
-| 1. Import | CSV / Excel upload, a Google Sheet CSV link, or Shopify (Admin API, `read_orders`) |
+| 1. Import | CSV / Excel, Google Sheet link, Shopify, WooCommerce, Stripe, SQL database (PostgreSQL, MySQL, SQLite), POS exports (SumUp, ready2order, Square) |
 | 2. Clean | Finds the date, revenue, product, channel and customer columns by itself (German + English names, German number format) |
 | 3. Analyse | Revenue, orders, avg. order value, new/returning customers, vs. last month and vs. the same month last year; top and falling products; channels; weekdays; unusual days; forecast with a range |
 | 4. Context | Next month's shopping dates and holidays for AT, DE, CH, UK, US, FR, season notes per business type, current headlines |
@@ -50,7 +50,13 @@ sample_data/               invented demo shop (make_demo.py)
 
 ## Privacy
 
-Customer rows stay in the app or the GitHub runner. The AI model only gets monthly totals,
-product and channel totals, and the calendar. Secrets live in Streamlit / GitHub secrets, never in the code.
+| Measure | How |
+|---|---|
+| Data minimisation | Only 8 columns are kept; addresses, phones etc. are dropped on load |
+| Pseudonymisation | Customer names/emails become `K-xxxxxxxxxx` codes (SHA-256 + `DATAFAST_SALT`) on load |
+| No storage | Data lives in session memory only; "Delete my data now" clears it |
+| Read-only access | Shopify `read_orders`, WooCommerce Read key, Stripe restricted key, read-only DB user; SQL is SELECT-only |
+| AI | Receives monthly totals only |
+| Contracts | `docs/AVV_Vorlage_DE.md` (data processing agreement) and `docs/Datenschutzerklaerung_DE.md` (privacy policy draft) |
 
 © Abdelhamid Moltazim

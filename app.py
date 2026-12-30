@@ -10,7 +10,8 @@ import streamlit as st
 
 from datafast.context import BUSINESS_TYPES, MARKETS
 from datafast.i18n import money, month_name, pct
-from datafast.loaders import STANDARD, detect_columns, load_shopify, load_url, normalise, read_file
+from datafast.loaders import (DEFAULT_SQL, STANDARD, detect_columns, load_shopify, load_sql, load_stripe,
+                               load_url, load_woocommerce, normalise, read_file)
 from datafast.mailer import send_report, smtp_ready
 from datafast.pipeline import run
 
@@ -68,7 +69,17 @@ st.write("Import your sales data → get a dashboard, a PDF report and clear rec
 
 # ------------------------------------------------------------------ 1. data
 st.subheader("1 · Your data")
-src = st.radio("Source", ["Demo data", "Upload CSV / Excel", "Link (Google Sheet CSV)", "Shopify"], horizontal=True)
+SOURCES = ["Demo data", "Upload CSV / Excel", "Link (Google Sheet CSV)", "Shopify", "WooCommerce", "Stripe",
+           "Database (SQL)"]
+src = st.radio("Source", SOURCES, horizontal=True)
+
+
+def _secret_box(col, label, env):
+    col.text_input(label, value="set in secrets ✓" if os.environ.get(env) else f"add {env} to secrets",
+                   disabled=True, help=f"Read-only key in the app secrets as {env}. Never paste keys in chat.")
+    return os.environ.get(env, "")
+
+
 data, err = None, None
 try:
     if src == "Demo data":
@@ -92,16 +103,40 @@ try:
         url = st.text_input("CSV link", placeholder="https://docs.google.com/spreadsheets/d/…/pub?output=csv")
         if url:
             data = load_url(url)
-    else:
+    elif src == "Shopify":
         c1, c2 = st.columns(2)
         store = c1.text_input("Store", placeholder="your-store.myshopify.com")
-        token = os.environ.get("SHOPIFY_TOKEN", "")
-        c2.text_input("Admin API token", value="set in secrets" if token else "", type="password", disabled=True,
-                      help="Add SHOPIFY_TOKEN to the app secrets (custom app, read_orders scope). Never paste it in chat.")
+        token = _secret_box(c2, "Admin API token (read_orders only)", "SHOPIFY_TOKEN")
         if store and token and st.button("Load orders"):
             with st.spinner("Downloading orders…"):
-                st.session_state["shopify_df"] = load_shopify(store, token)
-        data = st.session_state.get("shopify_df")
+                st.session_state["df_" + src] = load_shopify(store, token)
+        data = st.session_state.get("df_" + src)
+    elif src == "WooCommerce":
+        c1, c2, c3 = st.columns(3)
+        site = c1.text_input("Shop URL", placeholder="https://shop.example.at")
+        wk = _secret_box(c2, "Consumer key (Read)", "WOO_KEY")
+        ws = _secret_box(c3, "Consumer secret", "WOO_SECRET")
+        st.caption("WordPress → WooCommerce → Settings → Advanced → REST API → Add key → Permissions: **Read**.")
+        if site and wk and ws and st.button("Load orders"):
+            with st.spinner("Downloading orders…"):
+                st.session_state["df_" + src] = load_woocommerce(site, wk, ws)
+        data = st.session_state.get("df_" + src)
+    elif src == "Stripe":
+        key = _secret_box(st, "Restricted key (rk_…, Charges: Read)", "STRIPE_KEY")
+        st.caption("Stripe → Developers → API keys → Create restricted key → Charges: **Read**, everything else None.")
+        if key and st.button("Load payments"):
+            with st.spinner("Downloading payments…"):
+                st.session_state["df_" + src] = load_stripe(key)
+        data = st.session_state.get("df_" + src)
+    else:
+        url = _secret_box(st, "Database connection", "DB_URL")
+        st.caption("Use a **read-only** database user. Rename your columns to: date, order_id, revenue, quantity, "
+                   "product, category, channel, customer (or let dataFast detect them).")
+        q = st.text_area("SQL query (SELECT only)", DEFAULT_SQL, height=130)
+        if url and st.button("Run query"):
+            with st.spinner("Querying…"):
+                st.session_state["df_" + src] = load_sql(url, q)
+        data = st.session_state.get("df_" + src)
 except Exception as e:
     err = str(e)
 
@@ -109,6 +144,17 @@ if err:
     st.error(err)
 if data is None:
     st.info("Choose a source to start.")
+    with st.expander("Cash register / other systems: how to export"):
+        st.markdown("""
+| System | Export | Then |
+|---|---|---|
+| SumUp | Dashboard → Sales → Transactions → Export CSV | Upload CSV |
+| ready2order | Reports → Receipts / Items → Export Excel | Upload Excel |
+| Square | Reports → Item sales → Export CSV | Upload CSV |
+| Lightspeed / Shopware / Etsy / Amazon | Orders → Export CSV | Upload CSV |
+| Excel / bookkeeping list | One row per sale: date + amount (+ product) | Upload Excel |
+| Google Sheet that updates itself | File → Share → Publish to web → CSV | Use "Link" (works every month) |
+""")
     st.stop()
 
 months = sorted(data["date"].dt.to_period("M").unique())
@@ -228,4 +274,20 @@ ai = true
 news = true
 {src_line}''', language="toml")
 
-st.caption("dataFast · Your data stays yours: the AI only receives monthly totals, never customer rows.")
+st.subheader("Privacy & your data")
+st.markdown("""
+| What | How dataFast handles it |
+|---|---|
+| Columns kept | Only date, order, amount, quantity, product, category, channel, customer. Everything else (addresses, phone numbers…) is dropped when the file loads |
+| Customers | Names and emails are replaced by a code (e.g. K-3f9a1c2b7e) right away. Repeat buyers are still counted; real emails are not kept |
+| Storage | Your data is only in this browser session's memory. Nothing is saved to disk or a database |
+| AI | If switched on, it receives only monthly totals (revenue, top products, channels), never rows or customers |
+| Access | Shop and database connections use read-only keys you can switch off anytime |
+| Delete | The button below removes everything from this session now. Closing the tab does the same |
+""")
+if st.button("🗑 Delete my data now"):
+    st.session_state.clear()
+    st.cache_data.clear()
+    st.success("Deleted. All data and reports were removed from this session.")
+    st.stop()
+st.caption("dataFast · Your data stays yours.")

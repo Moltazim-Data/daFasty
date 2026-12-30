@@ -1,4 +1,4 @@
-# dataFast clients. Copy to clients.toml (it is git-ignored).
+# DaFasty clients. Copy to clients.toml (it is git-ignored).
 # Secrets are NOT written here: each source names the env var / GitHub secret that holds them.
 
 [[client]]

@@ -16,7 +16,7 @@
 ## 1. Gegenstand und Dauer
 
 1.1 Der Auftragsverarbeiter erstellt für den Verantwortlichen monatliche Datenanalysen und Berichte
-(„dataFast“) auf Basis der vom Verantwortlichen bereitgestellten Verkaufsdaten.
+(„DaFasty“) auf Basis der vom Verantwortlichen bereitgestellten Verkaufsdaten.
 
 1.2 Die Vereinbarung gilt für die Dauer des Hauptvertrags (Abonnement) und endet automatisch mit diesem.
 

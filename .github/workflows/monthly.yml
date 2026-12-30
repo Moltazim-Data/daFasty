@@ -1,4 +1,4 @@
-name: dataFast monthly reports
+name: DaFasty monthly reports
 
 on:
   schedule:
@@ -31,7 +31,7 @@ jobs:
           ARGS="--config clients.toml"
           if [ -n "${{ inputs.month }}" ]; then ARGS="$ARGS --month ${{ inputs.month }}"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
-          python -m datafast.run_monthly $ARGS
+          python -m dafasty.run_monthly $ARGS
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
@@ -44,7 +44,7 @@ jobs:
           WOO_SECRET: ${{ secrets.WOO_SECRET }}
           STRIPE_KEY: ${{ secrets.STRIPE_KEY }}
           DB_URL: ${{ secrets.DB_URL }}
-          DATAFAST_SALT: ${{ secrets.DATAFAST_SALT }}
+          DAFASTY_SALT: ${{ secrets.DAFASTY_SALT }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

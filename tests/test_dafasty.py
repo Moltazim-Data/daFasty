@@ -4,11 +4,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from datafast import context
-from datafast.analysis import analyse
-from datafast.loaders import detect_columns, last_full_month, normalise, read_file
-from datafast.pipeline import run
-from datafast.recommend import ai_recommendations, rule_recommendations
+from dafasty import context
+from dafasty.analysis import analyse
+from dafasty.loaders import detect_columns, last_full_month, normalise, read_file
+from dafasty.pipeline import run
+from dafasty.recommend import ai_recommendations, rule_recommendations
 
 DEMO = Path(__file__).parent.parent / "sample_data" / "demo_shop_orders.csv"
 

@@ -156,7 +156,7 @@ def rule_recommendations(a: Analysis, ctx: dict, lang: str = "de", currency: str
     return sorted(out, key=lambda r: order[r["priority"]])[:8]
 
 
-AI_SYSTEM = """You are dataFast, a careful senior business data analyst for small businesses.
+AI_SYSTEM = """You are DaFasty, a careful senior business data analyst for small businesses.
 You get monthly aggregates, the next month's calendar and recent public headlines.
 Write 3-6 recommendations the owner can act on this month.
 Rules:

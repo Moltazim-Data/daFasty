@@ -1,4 +1,4 @@
-"""dataFast – Streamlit app.  streamlit run app.py"""
+"""DaFasty – Streamlit app.  streamlit run app.py"""
 from __future__ import annotations
 
 import os
@@ -8,14 +8,14 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from datafast.context import BUSINESS_TYPES, MARKETS
-from datafast.i18n import money, month_name, pct
-from datafast.loaders import (DEFAULT_SQL, STANDARD, detect_columns, load_shopify, load_sql, load_stripe,
+from dafasty.context import BUSINESS_TYPES, MARKETS
+from dafasty.i18n import money, month_name, pct
+from dafasty.loaders import (DEFAULT_SQL, STANDARD, detect_columns, load_shopify, load_sql, load_stripe,
                                load_url, load_woocommerce, normalise, read_file)
-from datafast.mailer import send_report, smtp_ready
-from datafast.pipeline import run
+from dafasty.mailer import send_report, smtp_ready
+from dafasty.pipeline import run
 
-st.set_page_config(page_title="dataFast – monthly AI data reports", page_icon="📊", layout="wide")
+st.set_page_config(page_title="DaFasty – monthly AI data reports", page_icon="📊", layout="wide")
 
 # Secrets -> env (Streamlit Cloud)
 try:
@@ -39,7 +39,7 @@ L = {"Deutsch": "de", "English": "en"}
 
 # ------------------------------------------------------------------ sidebar: business settings
 with st.sidebar:
-    st.markdown(f"## <span style='color:{PRIMARY}'>data</span>Fast", unsafe_allow_html=True)
+    st.markdown(f"## <span style='color:{PRIMARY}'>Da</span>Fasty", unsafe_allow_html=True)
     st.caption("Your data analyst, every month on the 5th.")
     name = st.text_input("Business name", "Demo Shop")
     lang = L[st.radio("Report language", list(L), horizontal=True)]
@@ -63,7 +63,7 @@ with st.sidebar:
 
 business = {"name": name, "language": lang, "market": market, "business_type": btype, "currency": currency}
 
-st.markdown(f"# <span class='df'>data</span>Fast", unsafe_allow_html=True)
+st.markdown(f"# <span class='df'>Da</span>Fasty", unsafe_allow_html=True)
 st.write("Import your sales data → get a dashboard, a PDF report and clear recommendations. "
          "Set it once and the report arrives by email every month on the 5th.")
 
@@ -131,7 +131,7 @@ try:
     else:
         url = _secret_box(st, "Database connection", "DB_URL")
         st.caption("Use a **read-only** database user. Rename your columns to: date, order_id, revenue, quantity, "
-                   "product, category, channel, customer (or let dataFast detect them).")
+                   "product, category, channel, customer (or let DaFasty detect them).")
         q = st.text_area("SQL query (SELECT only)", DEFAULT_SQL, height=130)
         if url and st.button("Run query"):
             with st.spinner("Querying…"):
@@ -276,7 +276,7 @@ news = true
 
 st.subheader("Privacy & your data")
 st.markdown("""
-| What | How dataFast handles it |
+| What | How DaFasty handles it |
 |---|---|
 | Columns kept | Only date, order, amount, quantity, product, category, channel, customer. Everything else (addresses, phone numbers…) is dropped when the file loads |
 | Customers | Names and emails are replaced by a code (e.g. K-3f9a1c2b7e) right away. Repeat buyers are still counted; real emails are not kept |
@@ -290,4 +290,4 @@ if st.button("🗑 Delete my data now"):
     st.cache_data.clear()
     st.success("Deleted. All data and reports were removed from this session.")
     st.stop()
-st.caption("dataFast · Your data stays yours.")
+st.caption("DaFasty · Your data stays yours.")

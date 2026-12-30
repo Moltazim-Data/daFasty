@@ -1,14 +1,14 @@
-# Datenschutzerklärung dataFast – Entwurf
+# Datenschutzerklärung DaFasty – Entwurf
 
 > **Entwurf, keine Rechtsberatung.** Vor Veröffentlichung prüfen lassen. Felder in [eckigen Klammern] ausfüllen.
 
 ## 1. Wer ist verantwortlich?
 
 [Ihr Name / Firma], [Adresse], [E-Mail]
-Für die Daten Ihrer Kund:innen, die Sie in dataFast verwenden, sind **Sie** verantwortlich; dataFast
+Für die Daten Ihrer Kund:innen, die Sie in DaFasty verwenden, sind **Sie** verantwortlich; DaFasty
 verarbeitet sie in Ihrem Auftrag (siehe Auftragsverarbeitungsvertrag).
 
-## 2. Welche Daten verarbeitet dataFast?
+## 2. Welche Daten verarbeitet DaFasty?
 
 | Daten | Wozu | Wie lange |
 |---|---|---|

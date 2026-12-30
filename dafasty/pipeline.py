@@ -26,7 +26,7 @@ class MonthlyReport:
 
     @property
     def filename(self) -> str:
-        return f"dataFast_{self.analysis.month}.pdf"
+        return f"DaFasty_{self.analysis.month}.pdf"
 
 
 def run(data: pd.DataFrame, business: dict, month: pd.Period | None = None,

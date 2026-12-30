@@ -65,8 +65,8 @@ def _to_number(s: pd.Series) -> pd.Series:
 
 def anonymise(values: pd.Series) -> pd.Series:
     """Replace customer names/emails with a short one-way code (same person -> same code).
-    The salt comes from DATAFAST_SALT, so codes stay stable from month to month."""
-    salt = os.environ.get("DATAFAST_SALT", "datafast-v1")
+    The salt comes from DAFASTY_SALT, so codes stay stable from month to month."""
+    salt = os.environ.get("DAFASTY_SALT") or os.environ.get("DATAFAST_SALT") or "dafasty-v1"
 
     def h(v):
         v = str(v).strip().lower()

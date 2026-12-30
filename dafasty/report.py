@@ -154,13 +154,13 @@ def build_pdf(a: Analysis, recs: list[dict], ctx: dict, business: dict, summary:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=16 * mm, rightMargin=16 * mm,
                             topMargin=14 * mm, bottomMargin=16 * mm,
-                            title=f"dataFast {t(lang, 'report_title')} {a.month}", author="dataFast")
+                            title=f"DaFasty {t(lang, 'report_title')} {a.month}", author="DaFasty")
     W = A4[0] - 32 * mm
     ch = charts(a, lang)
     story = []
 
     # Header band
-    head = Table([[Paragraph('<font color="#0F766E">data</font>Fast', S["h1"]),
+    head = Table([[Paragraph('<font color="#0F766E">Da</font>Fasty', S["h1"]),
                    Paragraph(f"{t(lang, 'report_title')}<br/><b>{_esc(business.get('name', ''))}</b><br/>"
                              f"{month_name(lang, a.month)}", ParagraphStyle("r", parent=S["sub"], alignment=2))]],
                  colWidths=[W * 0.5, W * 0.5])
@@ -265,7 +265,7 @@ def build_pdf(a: Analysis, recs: list[dict], ctx: dict, business: dict, summary:
         canvas.saveState()
         canvas.setFont(_FONT, 7.5)
         canvas.setFillColor(colors.HexColor(MUTED))
-        canvas.drawString(16 * mm, 9 * mm, f"dataFast · {business.get('name', '')} · {a.month}")
+        canvas.drawString(16 * mm, 9 * mm, f"DaFasty · {business.get('name', '')} · {a.month}")
         canvas.drawRightString(A4[0] - 16 * mm, 9 * mm, str(d.page))
         canvas.restoreState()
 
@@ -284,7 +284,7 @@ def email_text(a: Analysis, recs: list[dict], business: dict, summary: str, lang
              "\n\n" + t(lang, "email_outro"))
     li = "".join(f'<li style="margin-bottom:8px"><b>{_esc(r["title"])}</b><br>{_esc(r["action"])}</li>' for r in top)
     html = f"""<div style="font-family:Arial,sans-serif;color:{INK};max-width:560px">
-<h2 style="margin:0 0 4px"><span style="color:{PRIMARY}">data</span>Fast</h2>
+<h2 style="margin:0 0 4px"><span style="color:{PRIMARY}">Da</span>Fasty</h2>
 <p style="color:{MUTED};margin:0 0 16px">{_esc(t(lang, 'report_title'))} · {_esc(mn)} · {_esc(business.get('name', ''))}</p>
 <p>{_esc(summary)}</p>
 <h3 style="margin-top:18px">{_esc(t(lang, 'recommendations'))}</h3><ol>{li}</ol>

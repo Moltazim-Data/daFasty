@@ -3,7 +3,7 @@ import sqlite3
 import pandas as pd
 import pytest
 
-from datafast.loaders import anonymise, load_sql, load_stripe, load_woocommerce, normalise
+from dafasty.loaders import anonymise, load_sql, load_stripe, load_woocommerce, normalise
 
 
 def test_customers_are_hashed_and_extra_columns_dropped():
@@ -18,7 +18,7 @@ def test_customers_are_hashed_and_extra_columns_dropped():
 
 def test_hash_stable_and_salted(monkeypatch):
     a = anonymise(pd.Series(["x@y.at"])).iloc[0]
-    monkeypatch.setenv("DATAFAST_SALT", "other")
+    monkeypatch.setenv("DAFASTY_SALT", "other")
     assert anonymise(pd.Series(["x@y.at"])).iloc[0] != a
     assert anonymise(pd.Series(["–"])).iloc[0] == "–"
 

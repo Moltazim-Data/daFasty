@@ -1,8 +1,8 @@
 """Monthly job: for every client in clients.toml, load data, build the report, email it.
 
-    python -m datafast.run_monthly --config clients.toml            # last full month, send emails
-    python -m datafast.run_monthly --config clients.toml --dry-run  # only write PDFs to ./out
-    python -m datafast.run_monthly --month 2026-11
+    python -m dafasty.run_monthly --config clients.toml            # last full month, send emails
+    python -m dafasty.run_monthly --config clients.toml --dry-run  # only write PDFs to ./out
+    python -m dafasty.run_monthly --month 2026-11
 
 Runs on the 5th of each month via .github/workflows/monthly.yml.
 Secrets (Shopify tokens, SMTP, ANTHROPIC_API_KEY) come from environment variables, never from the file.
@@ -54,7 +54,7 @@ def main(argv=None) -> int:
             print(f"[error] {c.get('name')}: {e}", file=sys.stderr)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-            f.write(f"dataFast {month}: {failures} failed\n")
+            f.write(f"DaFasty {month}: {failures} failed\n")
     return 1 if failures else 0
 
 

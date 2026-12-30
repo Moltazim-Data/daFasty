@@ -51,7 +51,14 @@ with st.sidebar:
                        help="Needs ANTHROPIC_API_KEY in the app secrets. Without it, rule-based advice is used.")
     use_news = st.toggle("Use current news", value=ai_ok, disabled=not ai_ok)
     if not ai_ok:
-        st.caption("AI off: add ANTHROPIC_API_KEY to secrets to switch it on.")
+        st.caption("AI off (optional): rule-based advice is used. Add ANTHROPIC_API_KEY to switch AI on.")
+    st.divider()
+    _need = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM"]
+    _missing = [k for k in _need if not os.environ.get(k)]
+    if _missing:
+        st.error("Email: missing secrets → " + ", ".join(_missing))
+    else:
+        st.success("Email: all secrets found")
 
 business = {"name": name, "language": lang, "market": market, "business_type": btype, "currency": currency}
 
@@ -189,11 +196,18 @@ c1.download_button("⬇ Download PDF report", rep.pdf, file_name=rep.filename, m
                    type="primary", width="stretch")
 to = c2.text_input("Send to email", placeholder="owner@business.com", label_visibility="collapsed")
 if c2.button("✉ Send test email", width="stretch", disabled=not smtp_ready()):
+    if not to or "@" not in to:
+        c2.warning("Type an email address first.")
+        st.stop()
     try:
         send_report(to, rep.subject, rep.plain, rep.html, rep.pdf, rep.filename)
         c2.success(f"Sent to {to}")
     except Exception as e:
-        c2.error(str(e))
+        msg = str(e)
+        if "535" in msg or "Username and Password not accepted" in msg:
+            msg = ("Gmail refused the login. Use the 16-letter APP password (not your normal password), "
+                   "created in the SAME Gmail account as SMTP_USER, with 2-Step Verification on.")
+        c2.error(msg)
 if not smtp_ready():
     c2.caption("Email off: add SMTP_HOST, SMTP_USER, SMTP_PASSWORD (+ MAIL_FROM) to secrets.")
 
